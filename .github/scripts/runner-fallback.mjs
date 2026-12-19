@@ -26,6 +26,17 @@ function query(path, filter) {
 }
 
 const maxLaunchers = 4;
+const standbyLabels = ['self-hosted', 'linux', 'x64', fallback];
+
+function runnerPool(labels) {
+  if (labels.length === 1 && labels[0] === primary) {
+    return primary;
+  }
+  if (labels.length === standbyLabels.length && standbyLabels.every((label) => labels.includes(label))) {
+    return fallback;
+  }
+  return null;
+}
 
 function queuedJobs(get) {
   // A run can change status during pagination. Inspect each run only once.
@@ -50,15 +61,9 @@ function queuedJobs(get) {
       ) {
         continue;
       }
-      const key = `${job.id}:${job.run_attempt}`;
-      const { labels } = job;
-      if (labels.length === 1 && labels[0] === primary) {
-        jobs.set(key, primary);
-      } else if (
-        labels.length === 4 &&
-        ['self-hosted', 'linux', 'x64', fallback].every((label) => labels.includes(label))
-      ) {
-        jobs.set(key, fallback);
+      const pool = runnerPool(job.labels);
+      if (pool) {
+        jobs.set(`${job.id}:${job.run_attempt}`, pool);
       }
     }
   }
