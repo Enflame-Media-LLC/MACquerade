@@ -7,9 +7,16 @@ on:
     branches: [main]
 
 jobs:
+  runner-pool:
+    permissions: {}
+    uses: ./.github/workflows/runner-pool.yml
+    with:
+      isolated: ${{ vars.ISOLATED_RUNNERS == 'true' }}
+
   test:
     name: Test on Node ${{ matrix.node }} / ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
+    needs: runner-pool
+    runs-on: ${{ matrix.os != 'ubuntu-latest' && matrix.os || fromJSON(needs.runner-pool.outputs.labels) }}
     timeout-minutes: 15
     strategy:
       fail-fast: false

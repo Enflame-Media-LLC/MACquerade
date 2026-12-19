@@ -53,10 +53,17 @@ env:
 
 
 jobs:
+  runner-pool:
+    permissions: {}
+    uses: ./.github/workflows/runner-pool.yml
+    with:
+      isolated: ${{ vars.ISOLATED_RUNNERS == 'true' }}
+
   eslint-pr:
     name: Run eslint scanning for pull requests
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    needs: runner-pool
+    runs-on: ${{ fromJSON(needs.runner-pool.outputs.labels) }}
     permissions:
       contents: read
     steps:
@@ -79,7 +86,8 @@ jobs:
   eslint-sarif:
     name: Run eslint scanning and upload SARIF
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    needs: runner-pool
+    runs-on: ${{ fromJSON(needs.runner-pool.outputs.labels) }}
     permissions:
       contents: read
       security-events: write
